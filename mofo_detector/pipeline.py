@@ -30,7 +30,7 @@ def analisar_imagem(caminho_imagem, config):
         config
     )
 
-    mascara_mofo, textura, nucleo = segmentar_mofo(
+    mascara_mofo, textura, mascara_candidata = segmentar_mofo(
         imagem,
         mascara_alimento,
         config
@@ -82,7 +82,7 @@ def analisar_imagem(caminho_imagem, config):
         mascara_alimento,
         mascara_mofo,
         textura,
-        nucleo,
+        mascara_candidata,
         resultado,
         caminho_saida
     )

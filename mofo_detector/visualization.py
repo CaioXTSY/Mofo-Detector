@@ -38,7 +38,7 @@ def salvar_visualizacao(
     mascara_alimento,
     mascara_mofo,
     textura,
-    nucleo,
+    mascara_candidata,
     resultado,
     caminho_saida
 ):
@@ -58,8 +58,8 @@ def salvar_visualizacao(
     plt.axis("off")
 
     plt.subplot(2, 4, 3)
-    plt.imshow(nucleo, cmap="gray", vmin=0, vmax=255)
-    plt.title("Núcleo do mofo")
+    plt.imshow(mascara_candidata, cmap="gray", vmin=0, vmax=255)
+    plt.title("Máscara candidata")
     plt.axis("off")
 
     plt.subplot(2, 4, 4)

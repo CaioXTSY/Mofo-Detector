@@ -6,7 +6,7 @@ from mofo_detector.pipeline import executar
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Detector de mofo em alimentos usando GrabCut, HSV, morfologia, expansão controlada e GLCM."
+        description="Detector de mofo em alimentos usando GrabCut, HSV, textura, morfologia e GLCM."
     )
 
     parser.add_argument(
@@ -34,28 +34,12 @@ def main():
         help="Área mínima das manchas detectadas."
     )
 
-    parser.add_argument(
-        "--expansao",
-        type=int,
-        default=10,
-        help="Número de iterações para expandir o mofo para o halo claro/cinza."
-    )
-
-    parser.add_argument(
-        "--kernel-expansao",
-        type=int,
-        default=7,
-        help="Kernel usado na expansão do halo."
-    )
-
     args = parser.parse_args()
 
     config = ConfigDetector(
         largura_maxima=args.largura,
         pasta_resultados=args.saida,
-        area_min_componente=args.area_min,
-        iteracoes_expansao_halo=args.expansao,
-        kernel_expansao_halo=args.kernel_expansao
+        area_min_componente=args.area_min
     )
 
     executar(args.entrada, config)
