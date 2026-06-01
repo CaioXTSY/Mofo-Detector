@@ -1,6 +1,5 @@
 import numpy as np
 
-
 def classificar_mofo(area_pct_alimento, numero_manchas, glcm_features, mascara_mofo):
     contraste = glcm_features["contraste_glcm"]
     energia = glcm_features["energia_glcm"]

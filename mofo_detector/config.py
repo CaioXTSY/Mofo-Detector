@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 
-
 @dataclass
 class ConfigDetector:
     largura_maxima: int = 900
