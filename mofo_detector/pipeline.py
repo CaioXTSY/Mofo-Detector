@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from mofo_detector.classification import classificar_mofo
-from mofo_detector.food_segmentation import segmentar_alimento_grabcut
+from mofo_detector.food_segmentation import segmentar_alimento_gmm
 from mofo_detector.glcm import contar_manchas, extrair_glcm
 from mofo_detector.image_utils import criar_pasta, listar_imagens, redimensionar_imagem
 from mofo_detector.models import ResultadoMofo
@@ -25,7 +25,7 @@ def analisar_imagem(caminho_imagem, config):
         config.largura_maxima
     )
 
-    mascara_alimento = segmentar_alimento_grabcut(
+    mascara_alimento = segmentar_alimento_gmm(
         imagem,
         config
     )

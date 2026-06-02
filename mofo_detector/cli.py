@@ -6,7 +6,7 @@ from mofo_detector.pipeline import executar
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Detector de mofo em alimentos usando GrabCut, HSV, textura, morfologia e GLCM."
+        description="Detector de mofo em alimentos usando GMM, textura, morfologia e GLCM."
     )
 
     parser.add_argument(
@@ -34,12 +34,28 @@ def main():
         help="Área mínima das manchas detectadas."
     )
 
+    parser.add_argument(
+        "--gmm-k",
+        type=int,
+        default=5,
+        help="Número de componentes do GMM para segmentar mofo."
+    )
+
+    parser.add_argument(
+        "--gmm-k-alimento",
+        type=int,
+        default=5,
+        help="Número de componentes do GMM para segmentar alimento."
+    )
+
     args = parser.parse_args()
 
     config = ConfigDetector(
         largura_maxima=args.largura,
         pasta_resultados=args.saida,
-        area_min_componente=args.area_min
+        area_min_componente=args.area_min,
+        gmm_k_alimento=args.gmm_k_alimento,
+        gmm_k_mofo=args.gmm_k
     )
 
     executar(args.entrada, config)
