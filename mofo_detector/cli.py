@@ -6,7 +6,7 @@ from mofo_detector.pipeline import executar
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Detector de mofo em alimentos usando GMM, textura, morfologia e GLCM."
+        description="Detector de mofo em alimentos usando GMM, remoção de fundo, textura, morfologia e GLCM."
     )
 
     parser.add_argument(

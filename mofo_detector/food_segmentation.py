@@ -67,6 +67,76 @@ def _clusters_alimento(labels, h, w, k):
     return [int(np.argmax(scores))]
 
 
+def _marcar_bordas_como_fundo(mask, margem_frac):
+    h, w = mask.shape
+    mx, my = max(int(w * margem_frac), 1), max(int(h * margem_frac), 1)
+
+    mask[:my, :] = cv2.GC_BGD
+    mask[-my:, :] = cv2.GC_BGD
+    mask[:, :mx] = cv2.GC_BGD
+    mask[:, -mx:] = cv2.GC_BGD
+
+
+def _mascara_inicial_grabcut(mascara_gmm, config):
+    h, w = mascara_gmm.shape
+    mask = np.full((h, w), cv2.GC_PR_BGD, dtype=np.uint8)
+    area_frac = np.count_nonzero(mascara_gmm) / (h * w)
+
+    if 0.01 <= area_frac <= 0.85:
+        mask[mascara_gmm > 0] = cv2.GC_PR_FGD
+    else:
+        x1, x2 = int(w * 0.12), int(w * 0.88)
+        y1, y2 = int(h * 0.12), int(h * 0.88)
+        mask[y1:y2, x1:x2] = cv2.GC_PR_FGD
+
+    _marcar_bordas_como_fundo(mask, config.margem_fundo_frac)
+    return mask
+
+
+def _remover_fundo_grabcut(imagem_bgr, mascara_gmm, config):
+    mask = _mascara_inicial_grabcut(mascara_gmm, config)
+    bgd_model = np.zeros((1, 65), np.float64)
+    fgd_model = np.zeros((1, 65), np.float64)
+
+    cv2.grabCut(
+        imagem_bgr,
+        mask,
+        None,
+        bgd_model,
+        fgd_model,
+        config.iteracoes_remocao_fundo,
+        cv2.GC_INIT_WITH_MASK
+    )
+
+    return np.where(
+        (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD),
+        255,
+        0
+    ).astype(np.uint8)
+
+
+def _remover_componentes_na_borda(mascara, margem_frac):
+    h, w = mascara.shape
+    mx, my = max(int(w * margem_frac), 1), max(int(h * margem_frac), 1)
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
+        mascara,
+        connectivity=8
+    )
+    saida = np.zeros_like(mascara)
+
+    for i in range(1, num_labels):
+        x = stats[i, cv2.CC_STAT_LEFT]
+        y = stats[i, cv2.CC_STAT_TOP]
+        cw = stats[i, cv2.CC_STAT_WIDTH]
+        ch = stats[i, cv2.CC_STAT_HEIGHT]
+        toca_borda = x <= mx or y <= my or x + cw >= w - mx or y + ch >= h - my
+
+        if not toca_borda:
+            saida[labels == i] = 255
+
+    return saida
+
+
 def segmentar_alimento_gmm(imagem_bgr, config):
     h, w = imagem_bgr.shape[:2]
     samples = _features(imagem_bgr)
@@ -78,10 +148,18 @@ def segmentar_alimento_gmm(imagem_bgr, config):
 
     labels = prever_clusters(gmm, samples)
     clusters = _clusters_alimento(labels, h, w, k)
-    mascara = np.isin(labels, clusters).reshape(h, w).astype(np.uint8) * 255
+    mascara_gmm = np.isin(labels, clusters).reshape(h, w).astype(np.uint8) * 255
+    mascara = _remover_fundo_grabcut(imagem_bgr, mascara_gmm, config)
 
     mascara = aplicar_morfologia(mascara, config.kernel_alimento)
     mascara = preencher_buracos(mascara)
+    mascara_sem_borda = _remover_componentes_na_borda(
+        mascara,
+        config.margem_fundo_frac
+    )
+
+    if np.count_nonzero(mascara_sem_borda) > 0:
+        mascara = mascara_sem_borda
 
     return manter_componentes_por_area(
         mascara,
