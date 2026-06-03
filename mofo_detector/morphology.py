@@ -30,15 +30,25 @@ def aplicar_morfologia(mascara, tamanho_kernel=5, abrir=True, fechar=True):
 
 
 def preencher_buracos(mascara):
-    h, w = mascara.shape[:2]
+    fundo = np.where(mascara == 0, 255, 0).astype(np.uint8)
+    num_labels, labels, _, _ = cv2.connectedComponentsWithStats(
+        fundo,
+        connectivity=8
+    )
 
-    flood = mascara.copy()
-    flood_mask = np.zeros((h + 2, w + 2), np.uint8)
+    preenchida = mascara.copy()
 
-    cv2.floodFill(flood, flood_mask, (0, 0), 255)
+    for i in range(1, num_labels):
+        componente = labels == i
+        toca_borda = (
+            np.any(componente[0, :])
+            or np.any(componente[-1, :])
+            or np.any(componente[:, 0])
+            or np.any(componente[:, -1])
+        )
 
-    buracos = cv2.bitwise_not(flood)
-    preenchida = cv2.bitwise_or(mascara, buracos)
+        if not toca_borda:
+            preenchida[componente] = 255
 
     return preenchida
 

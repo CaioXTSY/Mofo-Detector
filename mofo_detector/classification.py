@@ -8,8 +8,12 @@ def classificar_mofo(area_pct_alimento, numero_manchas, glcm_features, mascara_m
         return "SEM MOFO APARENTE"
 
     if area_pct_alimento < 0.30:
+        if area_pct_alimento >= 0.20 and numero_manchas >= 1:
+            return "SUSPEITA LEVE DE MOFO"
+
         if contraste > 0.06 and numero_manchas >= 3:
             return "SUSPEITA LEVE DE MOFO"
+
         return "SEM MOFO APARENTE"
 
     if 0.30 <= area_pct_alimento < 1.20:

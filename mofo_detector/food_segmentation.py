@@ -99,6 +99,19 @@ def _remover_fundo_rembg(imagem_bgr, mascara_gmm, config):
     if area_frac < 0.005 or area_frac > 0.95:
         return mascara_gmm
 
+    area_gmm = np.count_nonzero(mascara_gmm)
+    area_rembg = np.count_nonzero(mascara)
+
+    if area_gmm == 0:
+        return mascara
+
+    intersecao = np.count_nonzero((mascara > 0) & (mascara_gmm > 0))
+    cobertura_gmm = intersecao / area_gmm
+    cobertura_rembg = intersecao / max(area_rembg, 1)
+
+    if cobertura_gmm < 0.45 or cobertura_rembg < 0.45:
+        return cv2.bitwise_or(mascara, mascara_gmm)
+
     return mascara
 
 
@@ -145,7 +158,10 @@ def segmentar_alimento_gmm(imagem_bgr, config):
         config.margem_fundo_frac
     )
 
-    if np.count_nonzero(mascara_sem_borda) > 0:
+    area_original = np.count_nonzero(mascara)
+    area_sem_borda = np.count_nonzero(mascara_sem_borda)
+
+    if area_original > 0 and area_sem_borda / area_original >= 0.20:
         mascara = mascara_sem_borda
 
     return manter_componentes_por_area(
