@@ -12,5 +12,5 @@ class ConfigDetector:
     gmm_k_mofo: int = 5
     gmm_max_pixels_treino: int = 120000
     gmm_textura_min: int = 8
-    iteracoes_remocao_fundo: int = 5
     margem_fundo_frac: float = 0.05
+    limiar_alpha_fundo: int = 16

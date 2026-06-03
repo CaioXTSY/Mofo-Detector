@@ -1,5 +1,8 @@
+from threading import Lock
+
 import cv2
 import numpy as np
+from rembg import new_session, remove
 
 from mofo_detector.gmm import ajustar_k, normalizar_canais, prever_clusters, treinar_gmm
 from mofo_detector.morphology import (
@@ -7,6 +10,21 @@ from mofo_detector.morphology import (
     manter_componentes_por_area,
     preencher_buracos,
 )
+
+
+_REMBG_SESSION = None
+_REMBG_LOCK = Lock()
+
+
+def _sessao_rembg():
+    global _REMBG_SESSION
+
+    if _REMBG_SESSION is None:
+        with _REMBG_LOCK:
+            if _REMBG_SESSION is None:
+                _REMBG_SESSION = new_session("u2net")
+
+    return _REMBG_SESSION
 
 
 def _features(imagem_bgr):
@@ -67,52 +85,21 @@ def _clusters_alimento(labels, h, w, k):
     return [int(np.argmax(scores))]
 
 
-def _marcar_bordas_como_fundo(mask, margem_frac):
-    h, w = mask.shape
-    mx, my = max(int(w * margem_frac), 1), max(int(h * margem_frac), 1)
+def _remover_fundo_rembg(imagem_bgr, mascara_gmm, config):
+    imagem_rgb = cv2.cvtColor(imagem_bgr, cv2.COLOR_BGR2RGB)
+    imagem_sem_fundo = remove(imagem_rgb, session=_sessao_rembg())
 
-    mask[:my, :] = cv2.GC_BGD
-    mask[-my:, :] = cv2.GC_BGD
-    mask[:, :mx] = cv2.GC_BGD
-    mask[:, -mx:] = cv2.GC_BGD
+    if imagem_sem_fundo.ndim != 3 or imagem_sem_fundo.shape[2] < 4:
+        return mascara_gmm
 
+    alpha = imagem_sem_fundo[:, :, 3]
+    mascara = np.where(alpha >= config.limiar_alpha_fundo, 255, 0).astype(np.uint8)
 
-def _mascara_inicial_grabcut(mascara_gmm, config):
-    h, w = mascara_gmm.shape
-    mask = np.full((h, w), cv2.GC_PR_BGD, dtype=np.uint8)
-    area_frac = np.count_nonzero(mascara_gmm) / (h * w)
+    area_frac = np.count_nonzero(mascara) / mascara.size
+    if area_frac < 0.005 or area_frac > 0.95:
+        return mascara_gmm
 
-    if 0.01 <= area_frac <= 0.85:
-        mask[mascara_gmm > 0] = cv2.GC_PR_FGD
-    else:
-        x1, x2 = int(w * 0.12), int(w * 0.88)
-        y1, y2 = int(h * 0.12), int(h * 0.88)
-        mask[y1:y2, x1:x2] = cv2.GC_PR_FGD
-
-    _marcar_bordas_como_fundo(mask, config.margem_fundo_frac)
-    return mask
-
-
-def _remover_fundo_grabcut(imagem_bgr, mascara_gmm, config):
-    mask = _mascara_inicial_grabcut(mascara_gmm, config)
-    bgd_model = np.zeros((1, 65), np.float64)
-    fgd_model = np.zeros((1, 65), np.float64)
-
-    cv2.grabCut(
-        imagem_bgr,
-        mask,
-        None,
-        bgd_model,
-        fgd_model,
-        config.iteracoes_remocao_fundo,
-        cv2.GC_INIT_WITH_MASK
-    )
-
-    return np.where(
-        (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD),
-        255,
-        0
-    ).astype(np.uint8)
+    return mascara
 
 
 def _remover_componentes_na_borda(mascara, margem_frac):
@@ -149,7 +136,7 @@ def segmentar_alimento_gmm(imagem_bgr, config):
     labels = prever_clusters(gmm, samples)
     clusters = _clusters_alimento(labels, h, w, k)
     mascara_gmm = np.isin(labels, clusters).reshape(h, w).astype(np.uint8) * 255
-    mascara = _remover_fundo_grabcut(imagem_bgr, mascara_gmm, config)
+    mascara = _remover_fundo_rembg(imagem_bgr, mascara_gmm, config)
 
     mascara = aplicar_morfologia(mascara, config.kernel_alimento)
     mascara = preencher_buracos(mascara)
