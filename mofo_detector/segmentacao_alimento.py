@@ -1,3 +1,5 @@
+"""Remove o fundo e cria a máscara do alimento."""
+
 from threading import Lock
 
 import cv2

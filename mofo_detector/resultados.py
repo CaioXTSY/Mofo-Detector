@@ -1,3 +1,5 @@
+"""Executa o pipeline e gera visualizações, métricas e CSV."""
+
 import argparse
 import os
 from dataclasses import asdict, dataclass

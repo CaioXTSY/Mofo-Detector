@@ -1,3 +1,5 @@
+"""Detecta e refina regiões suspeitas de mofo."""
+
 import cv2
 import numpy as np
 

@@ -1,3 +1,5 @@
+"""Configura e prepara imagens, GMM e operações morfológicas."""
+
 import os
 from dataclasses import dataclass
 

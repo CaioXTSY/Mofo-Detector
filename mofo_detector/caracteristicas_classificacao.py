@@ -1,3 +1,5 @@
+"""Extrai características GLCM e classifica o nível de mofo."""
+
 import cv2
 import numpy as np
 
