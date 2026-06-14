@@ -1,11 +1,63 @@
 import cv2
 import numpy as np
 
-from mofo_detector.color_masks import remover_cores_normais_frutas
-from mofo_detector.filters import filtrar_componentes_mofo
-from mofo_detector.gmm import ajustar_k, normalizar_canais, prever_clusters, treinar_gmm
-from mofo_detector.morphology import aplicar_morfologia
-from mofo_detector.texture import calcular_textura_local
+from mofo_detector.preprocessamento import (
+    ajustar_k,
+    aplicar_morfologia,
+    normalizar_canais,
+    prever_clusters,
+    treinar_gmm,
+)
+
+
+def calcular_textura_local(imagem_cinza):
+    imagem_float = imagem_cinza.astype(np.float32)
+    media = cv2.GaussianBlur(imagem_float, (9, 9), 0)
+    media_quadratica = cv2.GaussianBlur(imagem_float ** 2, (9, 9), 0)
+    variancia = np.maximum(media_quadratica - media ** 2, 0)
+    desvio = np.sqrt(variancia)
+    textura = cv2.normalize(desvio, None, 0, 255, cv2.NORM_MINMAX)
+    return textura.astype(np.uint8)
+
+
+def remover_cores_normais_frutas(hsv):
+    vermelho_laranja = cv2.inRange(
+        hsv,
+        np.array([0, 45, 70]),
+        np.array([35, 255, 255]),
+    )
+    vermelho = cv2.inRange(
+        hsv,
+        np.array([160, 45, 70]),
+        np.array([180, 255, 255]),
+    )
+    return cv2.bitwise_or(vermelho_laranja, vermelho)
+
+
+def filtrar_componentes_mofo(mascara_mofo, mascara_alimento, config):
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
+        mascara_mofo,
+        connectivity=8,
+    )
+    saida = np.zeros_like(mascara_mofo)
+    area_alimento = max(np.count_nonzero(mascara_alimento), 1)
+    area_maxima = int(area_alimento * config.area_max_frac_alimento)
+
+    for indice in range(1, num_labels):
+        largura = stats[indice, cv2.CC_STAT_WIDTH]
+        altura = stats[indice, cv2.CC_STAT_HEIGHT]
+        area = stats[indice, cv2.CC_STAT_AREA]
+
+        if area < config.area_min_componente or area > area_maxima:
+            continue
+
+        alongamento = max(largura, altura) / max(1, min(largura, altura))
+        if alongamento > 10 and area > 350:
+            continue
+
+        saida[labels == indice] = 255
+
+    return saida
 
 
 def _validar_entradas(imagem_bgr, mascara_alimento):

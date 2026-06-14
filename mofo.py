@@ -1,4 +1,4 @@
-from mofo_detector.cli import main
+from mofo_detector.resultados import main
 
 
 if __name__ == "__main__":

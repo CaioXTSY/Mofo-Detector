@@ -4,11 +4,14 @@ import cv2
 import numpy as np
 from rembg import new_session, remove
 
-from mofo_detector.gmm import ajustar_k, normalizar_canais, prever_clusters, treinar_gmm
-from mofo_detector.morphology import (
+from mofo_detector.preprocessamento import (
+    ajustar_k,
     aplicar_morfologia,
     manter_componentes_por_area,
+    normalizar_canais,
     preencher_buracos,
+    prever_clusters,
+    treinar_gmm,
 )
 
 
