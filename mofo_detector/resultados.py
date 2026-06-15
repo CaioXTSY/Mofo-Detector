@@ -25,7 +25,7 @@ from mofo_detector.preprocessamento import (
     listar_imagens,
     redimensionar_imagem,
 )
-from mofo_detector.segmentacao_alimento import segmentar_alimento_gmm
+from mofo_detector.segmentacao_alimento import segmentar_alimento
 
 
 @dataclass
@@ -123,7 +123,7 @@ def analisar_imagem(caminho_imagem, config):
         config.largura_maxima
     )
 
-    mascara_alimento = segmentar_alimento_gmm(
+    mascara_alimento = segmentar_alimento(
         imagem,
         config
     )
@@ -256,19 +256,12 @@ def main():
         default=5,
         help="Número de componentes do GMM para segmentar mofo.",
     )
-    parser.add_argument(
-        "--gmm-k-alimento",
-        type=int,
-        default=5,
-        help="Número de componentes do GMM para segmentar alimento.",
-    )
     args = parser.parse_args()
 
     config = ConfigDetector(
         largura_maxima=args.largura,
         pasta_resultados=args.saida,
         area_min_componente=args.area_min,
-        gmm_k_alimento=args.gmm_k_alimento,
         gmm_k_mofo=args.gmm_k,
     )
     executar(args.entrada, config)

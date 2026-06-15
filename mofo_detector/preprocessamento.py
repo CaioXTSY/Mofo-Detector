@@ -18,7 +18,6 @@ class ConfigDetector:
     area_min_componente: int = 30
     area_min_pre_mofo: int = 6
     area_max_frac_alimento: float = 0.45
-    gmm_k_alimento: int = 5
     gmm_k_mofo: int = 4
     gmm_max_pixels_treino: int = 20000
     gmm_textura_min: int = 12
