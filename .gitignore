@@ -11,6 +11,8 @@ env/
 # Saidas geradas pela execucao do detector
 resultados/
 resultados_*/
+!resultados_avaliacao/
+!resultados_avaliacao/**
 
 # Dataset local usado para testes/avaliacao
 Dataset/
