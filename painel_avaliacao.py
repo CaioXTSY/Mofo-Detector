@@ -157,6 +157,12 @@ TEMPLATE = """
       border-radius: 12px;
       border: 1px solid var(--line);
       background: #f2f2f2;
+      cursor: zoom-in;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .case img:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 28px rgba(23, 74, 54, 0.16);
     }
     .case-title {
       display: flex;
@@ -194,6 +200,51 @@ TEMPLATE = """
       color: var(--muted);
       font-size: 13px;
       line-height: 1.5;
+    }
+    .zoom-modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 28px;
+      background: rgba(12, 31, 24, 0.82);
+    }
+    .zoom-modal.open { display: flex; }
+    .zoom-content {
+      width: min(96vw, 1600px);
+      max-height: 94vh;
+      background: white;
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+    }
+    .zoom-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      padding: 4px 4px 12px;
+      color: var(--dark);
+      font-weight: 800;
+    }
+    .zoom-close {
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: white;
+      background: var(--dark);
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .zoom-image {
+      display: block;
+      width: 100%;
+      max-height: calc(94vh - 78px);
+      object-fit: contain;
+      border-radius: 12px;
+      background: #f2f2f2;
     }
     @media (max-width: 900px) {
       .grid, .two-cols { grid-template-columns: 1fr; }
@@ -284,7 +335,11 @@ TEMPLATE = """
             <span class="badge {{ caso.resultado_confusao }}">{{ caso.resultado_confusao }}</span>
           </div>
           {% if caso.visualizacao %}
-            <img src="/arquivos/{{ caso.visualizacao }}" alt="Resultado {{ caso.arquivo }}">
+            <img
+              src="/arquivos/{{ caso.visualizacao }}"
+              alt="Resultado {{ caso.arquivo }}"
+              data-zoom-title="{{ caso.arquivo }} · {{ caso.resultado_confusao }}"
+            >
           {% else %}
             <div class="meta">Sem visualização: {{ caso.erro }}</div>
           {% endif %}
@@ -303,6 +358,48 @@ TEMPLATE = """
       </div>
     </section>
   </main>
+  <div class="zoom-modal" id="zoomModal" aria-hidden="true">
+    <div class="zoom-content" role="dialog" aria-modal="true" aria-label="Visualização ampliada">
+      <div class="zoom-header">
+        <span id="zoomTitle">Resultado</span>
+        <button class="zoom-close" type="button" id="zoomClose">Fechar</button>
+      </div>
+      <img class="zoom-image" id="zoomImage" src="" alt="">
+    </div>
+  </div>
+  <script>
+    const modal = document.getElementById('zoomModal');
+    const zoomImage = document.getElementById('zoomImage');
+    const zoomTitle = document.getElementById('zoomTitle');
+    const closeButton = document.getElementById('zoomClose');
+
+    function openZoom(img) {
+      zoomImage.src = img.src;
+      zoomImage.alt = img.alt;
+      zoomTitle.textContent = img.dataset.zoomTitle || img.alt || 'Resultado';
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeZoom() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      zoomImage.src = '';
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('.case img').forEach((img) => {
+      img.addEventListener('click', () => openZoom(img));
+    });
+    closeButton.addEventListener('click', closeZoom);
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) closeZoom();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && modal.classList.contains('open')) closeZoom();
+    });
+  </script>
 </body>
 </html>
 """
