@@ -1,3 +1,26 @@
-resultados/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+
+# Ambientes locais
+.venv/
+venv/
+env/
+
+# Saidas geradas pela execucao do detector
+resultados/
+resultados_*/
+
+# Dataset local usado para testes/avaliacao
+Dataset/
+Dataset_apresentacao/
+Dataset_curado/
+exemplos_erros_dataset/
+
+# Imagens temporarias geradas para slides
+imagens slide/
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db

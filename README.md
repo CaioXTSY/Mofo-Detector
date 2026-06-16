@@ -25,13 +25,13 @@ python mofo.py caminho/para/pasta --saida resultados
 Parâmetros úteis:
 
 ```bash
-python mofo.py imagem.jpg --largura 900 --area-min 30 --gmm-k-alimento 5 --gmm-k 5
+python mofo.py imagem.jpg --largura 900 --area-min 30 --gmm-k 5
 ```
 
 ## Pipeline
 
 1. **Pré-processamento:** carregamento, redimensionamento, configuração e funções compartilhadas de GMM e morfologia.
-2. **Remoção do fundo e segmentação do alimento:** máscara inicial com GMM usando HSV, LAB e posição, refinada com `rembg`.
+2. **Remoção do fundo e segmentação do alimento:** máscara de primeiro plano com `rembg`, refinada por morfologia e filtros de componentes.
 3. **Detecção e pós-processamento do mofo:** análise de cor e textura, seleção de regiões suspeitas e remoção de falsos positivos.
 4. **Extração de características e classificação:** área, número de manchas, GLCM e classificação baseada em regras.
 5. **Apresentação dos resultados:** geração das figuras, métricas, CSV e interface de linha de comando.
